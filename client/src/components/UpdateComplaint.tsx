@@ -378,8 +378,8 @@ export default function UpdateComplaint({
                                     <option value="">Select Status</option>
                                     <option value="Completed">Completed</option>
                                     <option value="In-progress">In Progress</option>
-                                    <option value="Cancelled">Cancelled</option>
                                     <option value="General Duty">General Duty</option>
+                                    <option value="Continue">Continue</option>
                                 </select>
                             </div>
                             <div>
@@ -393,16 +393,20 @@ export default function UpdateComplaint({
                                     className={inputClass}
                                 />
                             </div>
-                            <div>
-                                <label className={labelClass}>Completion Date</label>
-                                <input
-                                    type="date"
-                                    name="completionDate"
-                                    value={form.completionDate}
-                                    onChange={handleFormChange}
-                                    className={inputClass}
-                                />
-                            </div>
+
+                            { }
+                            {form.status !== "Continue" && (
+                                <div>
+                                    <label className={labelClass}>Completion Date</label>
+                                    <input
+                                        type="date"
+                                        name="completionDate"
+                                        value={form.completionDate}
+                                        onChange={handleFormChange}
+                                        className={inputClass}
+                                    />
+                                </div>
+                            )}
                             <div>
                                 <label className={labelClass}>Material Consumed</label>
                                 <input

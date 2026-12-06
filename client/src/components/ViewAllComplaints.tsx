@@ -66,7 +66,7 @@ export default function ViewAllComplaints({
     const [showModal, setShowModal] = useState(false);
 
     // Delete popup states
-    const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<Complaint | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [deletedMsg, setDeletedMsg] = useState<string | null>(null);
 
@@ -88,7 +88,7 @@ export default function ViewAllComplaints({
     // Get unique categories and priorities dynamically from complaints data
     const categories = Array.from(new Set(complaints.map((c) => c.category).filter(Boolean)));
     const priorities = Array.from(new Set(complaints.map((c) => c.priority).filter(Boolean)));
-    const statuses = ["Completed", "In-progress", "Cancelled", "General Duty"];
+    const statuses = ["Completed", "In-progress", "Continue", "General Duty"];
     const highestComplaintNo = complaints.reduce((highest, complaint) => {
         const number = Number.parseInt(complaint.complaintNo || "", 10);
         return Number.isNaN(number) ? highest : Math.max(highest, number);
@@ -175,12 +175,11 @@ export default function ViewAllComplaints({
 
         return true;
     }).sort((a, b) => {
-        const numA = parseInt(a.complaintNo || "0", 10);
-        const numB = parseInt(b.complaintNo || "0", 10);
-        if (!isNaN(numA) && !isNaN(numB)) {
-            return numB - numA;
-        }
-        return (b.complaintNo || "").localeCompare(a.complaintNo || "");
+        const byDate = getDateKey(b.date).localeCompare(getDateKey(a.date));
+        if (byDate !== 0) return byDate;
+
+        // same date: highest complaint number first
+        return (parseInt(b.complaintNo, 10) || 0) - (parseInt(a.complaintNo, 10) || 0);
     });
 
     const handleDownloadPDF = () => {
@@ -206,18 +205,28 @@ export default function ViewAllComplaints({
 
     // Called when "Yes, Delete" is clicked in the popup
     const confirmDelete = async () => {
+
         if (!deleteTarget) return;
+        const { complaintNo } = deleteTarget;
+        const date = getDateKey(deleteTarget.date);
+        if (!date) {
+            toast.error("This complaint has no valid date, so it can't be deleted safely");
+            setDeleteTarget(null);
+            return;
+        }
+
         setDeleting(true);
         try {
             const response = await fetch(
-                `${API_URL}/complaints/delete-complaint/${deleteTarget}`,
+                `${API_URL}/complaints/delete-complaint/${encodeURIComponent(complaintNo)}?date=${encodeURIComponent(date)}`,
                 { method: "DELETE" }
+
             );
             const result = await response.json();
             if (!response.ok || !result.success) {
                 throw new Error("Delete failed");
             }
-            setDeletedMsg(`Complaint ${deleteTarget} deleted successfully`);
+            setDeletedMsg(`Complaint ${deleteTarget} of ${date} deleted successfully`);
             setTimeout(() => setDeletedMsg(null), 3000);
             onRefresh?.();
         } catch {
@@ -402,7 +411,7 @@ export default function ViewAllComplaints({
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    setDeleteTarget(item.complaintNo);
+                                                    setDeleteTarget(item);
                                                 }}
                                                 className="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer whitespace-nowrap"
                                             >
@@ -473,7 +482,7 @@ export default function ViewAllComplaints({
                                 <span className="text-xs font-medium text-gray-400 uppercase tracking-wider block mb-1">Complaint Details</span>
                                 <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{selectedComplaint.complaintDetails || "No details provided."}</p>
                             </div>
-                             <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
                                 <span className="text-xs font-medium text-gray-400 uppercase tracking-wider block mb-1">Assigned Worker</span>
                                 <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{selectedComplaint.workerNames || "Not assigned."}</p>
                             </div>
@@ -533,7 +542,8 @@ export default function ViewAllComplaints({
                         <div className="text-4xl mb-3">🗑️</div>
                         <h3 className="text-lg font-bold text-gray-900">Delete Complaint?</h3>
                         <p className="text-sm text-gray-500 mt-2">
-                            Complaint <span className="font-semibold text-gray-800">{deleteTarget}</span> will be
+                            Complaint <span className="font-semibold text-gray-800">{deleteTarget.complaintNo}</span> dated{" "}
+                            <span className="font-semibold text-gray-800">{getDateKey(deleteTarget.date)}</span> will be
                             deleted permanently. This cannot be undone.
                         </p>
                         <div className="flex gap-3 mt-6">

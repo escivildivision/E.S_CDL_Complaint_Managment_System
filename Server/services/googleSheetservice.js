@@ -56,6 +56,7 @@ const getComplaintNumberHeader = (sheet) => {
     return header;
 };
 
+
 // Get Categories
 const getCategories = async () => {
     const doc = await connectGoogleSheet();
@@ -299,23 +300,25 @@ const GetAllComplaint = async () => {
             return (b.complaintNo || "").localeCompare(a.complaintNo || "");
         });
 };
+const toDate = (v) => {
+    const t = String(v || "").trim();
+    const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : t.slice(0, 10);
+};
+
 const UpdateComplaint = async (complaintNo, data) => {
     const doc = await connectGoogleSheet();
-
     const sheet = doc.sheetsByTitle["Complaints"];
     await safeLoadHeaderRow(sheet);
-    const complaintNumberHeader = getComplaintNumberHeader(sheet);
+    const numberHeader = getComplaintNumberHeader(sheet);
+    const target = sanitizeComplaintNumber(complaintNo, "");
 
-    const rows = await sheet.getRows();
-
-    const targetComplaintNo = sanitizeComplaintNumber(complaintNo, "");
-    const row = rows.find(
-        (row) => sanitizeComplaintNumber(row.get(complaintNumberHeader), "") === targetComplaintNo
-    );
-
-    if (!row) {
-        throw new Error("Complaint not found");
-    }
+    // all entries of this complaint, oldest first
+    const entries = (await sheet.getRows())
+        .filter((r) => sanitizeComplaintNumber(r.get(numberHeader), "") === target)
+        .sort((a, b) => toDate(a.get("Date")).localeCompare(toDate(b.get("Date"))));
+    if (!entries.length) throw new Error("Complaint not found");
+    const latest = entries[entries.length - 1];
 
     const fieldMap = {
         "Date": ["date", "Date"],
@@ -334,22 +337,71 @@ const UpdateComplaint = async (complaintNo, data) => {
         "Remarks": ["remarks", "Remarks"],
         "Material Consumed": ["materialConsumed", "Material Consumed"],
     };
+    const getValue = (header) => {
+        const key = fieldMap[header].find((k) => data[k] !== undefined);
+        return key ? data[key] : undefined;
+    };
 
-    for (const [sheetHeader, keys] of Object.entries(fieldMap)) {
-        for (const key of keys) {
-            if (data[key] !== undefined) {
-                row.set(sheetHeader, data[key]);
-                break;
-            }
+    if (String(getValue("Status") || "").trim().toLowerCase() === "continue") {
+        const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+        const sent = toDate(getValue("Date"));
+        // specific date if you changed it, otherwise today
+        const newDate = sent && sent !== toDate(latest.get("Date")) ? sent : today;
+        if (newDate < toDate(entries[0].get("Date"))) {
+            throw new Error("Date is earlier than the original complaint");
         }
+        const workers = getValue("Workers Assigned");
+
+        // same date already exists: only update it
+        const sameDay = entries.find((r) => toDate(r.get("Date")) === newDate);
+        if (sameDay) {
+            if (workers !== undefined) sameDay.set("Workers Assigned", workers);
+            sameDay.set("Status", "Continue");
+            await sameDay.save();
+            return sameDay.toObject();
+        }
+
+        // new entry: same number and data, new date and workers
+        const entry = {};
+        for (const header of sheet.headerValues) entry[header] = latest.get(header) || "";
+        entry[numberHeader] = target;
+        entry["Date"] = newDate;
+        entry["Status"] = "Continue";
+        entry["Completion Date"] = "";
+        if (workers !== undefined) entry["Workers Assigned"] = workers;
+        const added = await sheet.addRow(entry);
+        return added.toObject();
     }
 
-    const currentComplaintNo = sanitizeComplaintNumber(row.get(complaintNumberHeader), targetComplaintNo || "");
-    row.set(complaintNumberHeader, currentComplaintNo || targetComplaintNo || "");
+    for (const header of Object.keys(fieldMap)) {
+        if (header === "Date") continue;
+        const value = getValue(header);
+        if (value !== undefined) latest.set(header, value);
+    }
+    await latest.save();
+   const newStatus = String(getValue("Status") || "").trim().toLowerCase();
 
-    await row.save();
+    if (newStatus === "completed") {
+        const completionDate = getValue("Completion Date");
+        const openStatuses = ["continue", "in-progress", "in progress", "inprogress"];
+        for (const row of entries) {
 
-    return row.toObject();
+            if (row === latest) continue;
+
+            const rowStatus = String(row.get("Status") || "").trim().toLowerCase();
+            if (!openStatuses.includes(rowStatus)) continue;
+            row.set("Status", getValue("Status"));
+            if (completionDate !== undefined) row.set("Completion Date", completionDate);
+            await row.save();
+
+
+        }
+
+    }
+    return latest.toObject();
+
+
+
 };
 
 const GetSpecificComplaint = async (complaintNo) => {
@@ -385,7 +437,7 @@ const GetSpecificComplaint = async (complaintNo) => {
     };
 };
 
-const DelComplaint = async (complaintNo) => {
+const DelComplaint = async (complaintNo, date) => {
     const doc = await connectGoogleSheet();
 
     const sheet = doc.sheetsByTitle["Complaints"];
@@ -393,25 +445,24 @@ const DelComplaint = async (complaintNo) => {
     const complaintNumberHeader = getComplaintNumberHeader(sheet);
 
     const rows = await sheet.getRows();
-
     const targetComplaintNo = sanitizeComplaintNumber(complaintNo, "");
-
     const targetNumber = Number(targetComplaintNo);
 
+    const dateheader = "Date"
+    const target = rows.find((row) => {
+        const rowNo = sanitizeComplaintNumber(row.get(complaintNumberHeader), "")
+        const rowDate = String(row.get(dateheader) ?? "").trim().slice(0, 10);
 
-    const targetIndex = rows.findIndex(
-        (row) => sanitizeComplaintNumber(row.get(complaintNumberHeader), "") === targetComplaintNo
-    );
+        return rowNo === targetComplaintNo && rowDate === date;
 
+    });
 
-    if (targetIndex === -1) {
+    if (!target) {
         throw new Error("Complaint not found");
     }
+    const deletedData = target.toObject();
 
-
-    const deletedData = rows[targetIndex].toObject();
-
-    await rows[targetIndex].delete();
+    await target.delete();
 
 
     const remainingRows = await sheet.getRows();

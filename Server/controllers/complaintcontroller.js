@@ -86,9 +86,30 @@ const getSpecificComplaint = async (req, res) => {
 
 const DeleteComplaint = async (req, res) => {
     try {
-        const complaint = await DelComplaint(req.params.complaintNo);
 
-       return res.status(200).json({
+        const { complaintNo } = req.params;
+        const { date } = req.query;
+
+      
+        if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid date is required",
+            });
+        }
+
+
+        const complaint = await DelComplaint(complaintNo, date);
+
+        // covers null, 0 rows affected, or an empty array
+        if (!complaint || complaint.affectedRows === 0 || complaint.rowCount === 0 || complaint.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Complaint not found",
+            });
+        }
+
+        return res.status(200).json({
             success: true,
             message: `Complaint ${req.params.complaintNo} deleted successfully`,
             data: complaint,
