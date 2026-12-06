@@ -307,6 +307,7 @@ const toDate = (v) => {
 };
 
 const UpdateComplaint = async (complaintNo, data) => {
+
     const doc = await connectGoogleSheet();
     const sheet = doc.sheetsByTitle["Complaints"];
     await safeLoadHeaderRow(sheet);
@@ -318,7 +319,11 @@ const UpdateComplaint = async (complaintNo, data) => {
         .filter((r) => sanitizeComplaintNumber(r.get(numberHeader), "") === target)
         .sort((a, b) => toDate(a.get("Date")).localeCompare(toDate(b.get("Date"))));
     if (!entries.length) throw new Error("Complaint not found");
-    const latest = entries[entries.length - 1];
+    const clickedDate = toDate(data.date || data.Date);
+    console.log("Clicked date:", clickedDate);
+    const latest =
+        entries.find((r) => toDate(r.get("Date")) === clickedDate) ||
+        entries[entries.length - 1];
 
     const fieldMap = {
         "Date": ["date", "Date"],
@@ -346,7 +351,7 @@ const UpdateComplaint = async (complaintNo, data) => {
         const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
         const sent = toDate(getValue("Date"));
         // specific date if you changed it, otherwise today
-        const newDate = sent && sent !== toDate(latest.get("Date")) ? sent : today;
+     const newDate = sent && sent !== toDate(latest.get("Date")) ? sent : today;
         if (newDate < toDate(entries[0].get("Date"))) {
             throw new Error("Date is earlier than the original complaint");
         }
@@ -379,7 +384,7 @@ const UpdateComplaint = async (complaintNo, data) => {
         if (value !== undefined) latest.set(header, value);
     }
     await latest.save();
-   const newStatus = String(getValue("Status") || "").trim().toLowerCase();
+    const newStatus = String(getValue("Status") || "").trim().toLowerCase();
 
     if (newStatus === "completed") {
         const completionDate = getValue("Completion Date");
