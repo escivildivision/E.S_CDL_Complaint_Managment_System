@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Complaint } from "../types";
 import { toast } from "react-toastify";
+import { getStatusGroup, STATUS_FILTER_TO_GROUP } from "../utils/complaintStatus";
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const FILTER_STORAGE_KEY = "complaint-management-filters";
@@ -9,7 +10,7 @@ interface ViewAllComplaintsProps {
     complaints: Complaint[];
     onBack: () => void;
     onAddComplaint: () => void;
-    onUpdateComplaint: (complaintNo: string) => void;
+    onUpdateComplaint: (complaintNo: string,date:string) => void;
     onRefresh?: () => void;
 }
 
@@ -61,6 +62,7 @@ export default function ViewAllComplaints({
     const [selectedStatus, setSelectedStatus] = useState(initialFilters.selectedStatus || "All Statuses");
     const [startDate, setStartDate] = useState(initialFilters.startDate || "");
     const [endDate, setEndDate] = useState(initialFilters.endDate || "");
+    const [refreshing, setRefreshing] = useState(false);
 
     const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
     const [showModal, setShowModal] = useState(false);
@@ -94,6 +96,18 @@ export default function ViewAllComplaints({
         return Number.isNaN(number) ? highest : Math.max(highest, number);
     }, 0);
 
+    const handleRefresh = async () => {
+        if (!onRefresh) return;
+        setRefreshing(true);
+        try {
+            await onRefresh();
+            toast.success("Complaints refreshed");
+        } catch {
+            toast.error("Failed to refresh complaints");
+        } finally {
+            setRefreshing(false);
+        }
+    };
     const handleClear = () => {
         setSearchQuery("");
         setDateFilter("All");
@@ -134,14 +148,13 @@ export default function ViewAllComplaints({
             return false;
         }
 
-        // Status Filter
-        if (
-            selectedStatus !== "All Statuses" &&
-            normalizeFilterValue(c.status || c.remarks) !== normalizeFilterValue(selectedStatus)
-        ) {
-            return false;
-        }
-
+      // Status Filter
+if (
+    selectedStatus !== "All Statuses" &&
+    getStatusGroup(c) !== STATUS_FILTER_TO_GROUP[selectedStatus]
+) {
+    return false;
+}
         // 4. Quick Date Filter (Daily, Monthly, Yearly)
         if (dateFilter !== "All") {
             const itemDateKey = getDateKey(c.date);
@@ -251,6 +264,7 @@ export default function ViewAllComplaints({
                     >
                         📥 Download PDF
                     </button>
+
                     <button
                         onClick={onAddComplaint}
                         className="bg-gradient-to-r from-emerald-500 to-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:from-emerald-600 hover:to-emerald-700 cursor-pointer shadow-sm"
@@ -262,6 +276,14 @@ export default function ViewAllComplaints({
                         className="bg-white text-gray-700 border border-gray-200 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-gray-50 hover:border-gray-300 cursor-pointer shadow-sm"
                     >
                         ← Dashboard
+                    </button>
+                    <button
+                        onClick={handleRefresh}
+                        disabled={refreshing}
+                        className="bg-white text-gray-700 border border-gray-200 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-gray-50 hover:border-gray-300 cursor-pointer shadow-sm flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <span className={refreshing ? "animate-spin inline-block" : "inline-block"}>🔄</span>
+                        {refreshing ? "Refreshing..." : "Refresh"}
                     </button>
                 </div>
             </div>
@@ -402,7 +424,7 @@ export default function ViewAllComplaints({
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    onUpdateComplaint(item.complaintNo)
+                                                    onUpdateComplaint(item.complaintNo, item.date)
                                                 }}
                                                 className="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer whitespace-nowrap"
                                             >

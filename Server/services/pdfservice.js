@@ -106,7 +106,7 @@ const generateComplaintPDF = (complaints) => {
             { text: "Category", rowSpan: 2, bold: true, alignment: "center" },
             { text: "Priority", rowSpan: 2, bold: true, alignment: "center" },
             { text: "Shift Incharge", rowSpan: 2, bold: true, alignment: "center" },
-            { text: "Complain Status", rowSpan: 2, bold: true, alignment: "center" },
+            { text: "Complaint Status", rowSpan: 2, bold: true, alignment: "center" },
             { text: "Remarks", rowSpan: 2, bold: true, alignment: "center" },
         ],
         [

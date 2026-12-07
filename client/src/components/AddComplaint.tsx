@@ -172,13 +172,13 @@ export default function AddComplaint({ onBack, onComplaintAdded }: AddComplaintP
                         </div>
 
                         <div>
-                            <label className={labelClass}>Date *</label>
+                            <label className={labelClass}>Date <span className="text-red-400">*</span></label>
                             <input type="date" name="date" value={form.date} onChange={handleFormChange} required className={inputClass} />
                         </div>
 
                         {/* Status moved to the top */}
                         <div>
-                            <label className={labelClass}>Status *</label>
+                            <label className={labelClass}>Status <span className="text-red-400">*</span></label>
                             <select name="status" value={form.status} onChange={handleFormChange} required className={inputClass}>
                                 <option value="">Select Status</option>
                                 <option value="Completed">Completed</option>
@@ -190,13 +190,13 @@ export default function AddComplaint({ onBack, onComplaintAdded }: AddComplaintP
 
                         {!isGD && (
                             <div>
-                                <label className={labelClass}>Type of Work/Location *</label>
+                                <label className={labelClass}>Type of Work/Location <span className="text-red-400">*</span></label>
                                 <input type="text" name="location" value={form.location} onChange={handleFormChange} required placeholder="e.g. Store Room" className={inputClass} />
                             </div>
                         )}
 
                         <div>
-                            <label className={labelClass}>Category *</label>
+                            <label className={labelClass}>Category <span className="text-red-400">*</span></label>
                             <select name="category" value={form.category} onChange={handleFormChange} required className={inputClass}>
                                 <option value="">Select Category</option>
                                 {categories.map((cat) => (
@@ -207,7 +207,7 @@ export default function AddComplaint({ onBack, onComplaintAdded }: AddComplaintP
 
                         {!isGD && (
                             <div>
-                                <label className={labelClass}>Complained Person *</label>
+                                <label className={labelClass}>Complained Person <span className="text-red-400">*</span></label>
                                 <input type="text" name="complainedPerson" value={form.complainedPerson} onChange={handleFormChange} required placeholder="e.g. Ali" className={inputClass} />
                             </div>
                         )}
@@ -235,7 +235,7 @@ export default function AddComplaint({ onBack, onComplaintAdded }: AddComplaintP
                         </div>
 
                         <div>
-                            <label className={labelClass} >Assigned Workers *</label>
+                            <label className={labelClass} >Assigned Workers <span className="text-red-400">*</span></label>
                             <input required type="text" name="workerNames" value={form.workerNames} onChange={handleFormChange} placeholder="Workers Name" className={inputClass} />
                         </div>
 
@@ -251,7 +251,7 @@ export default function AddComplaint({ onBack, onComplaintAdded }: AddComplaintP
                                     <input type="text" name="timeDone" value={form.timeDone} onChange={handleFormChange} placeholder="e.g. 11:30" className={inputClass} />
                                 </div>
                                 <div>
-                                    <label className={labelClass}>Priority *</label>
+                                    <label className={labelClass}>Priority <span className="text-red-400">*</span></label>
                                     <select name="priority" value={form.priority} onChange={handleFormChange} required className={inputClass}>
                                         <option value="">Select Priority</option>
                                         {priorities.map((pri) => (
@@ -265,7 +265,7 @@ export default function AddComplaint({ onBack, onComplaintAdded }: AddComplaintP
 
                     {!isGD && (
                         <div className="mt-5">
-                            <label className={labelClass}>Complaint Details *</label>
+                            <label className={labelClass}>Complaint Details <span className="text-red-400">*</span></label>
                             <textarea name="complaintDetails" value={form.complaintDetails} onChange={handleFormChange} required rows={3} placeholder="Describe the complaint..." className={`${inputClass} resize-none`} />
                         </div>
                     )}

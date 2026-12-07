@@ -1,4 +1,5 @@
 import type { Complaint } from "../types";
+import { getStatusGroup } from "../utils/complaintStatus";
 
 interface DashboardProps {
     complaints: Complaint[];
@@ -39,38 +40,11 @@ export default function Dashboard({ complaints, onViewAll, onAddComplaint }: Das
     });
     const totalComplaints = complaints.filter((c) => {
         const s = (c.status || c.remarks || "").toLowerCase();
-        return !s.includes("general") && !s.includes("duty");
+        return !s.includes("general") && !s.includes("duty") && !s.includes("closed") && !s.includes("continue");
     }).length;
 
-    const completedCount = complaints.filter((c) => {
-        const s = (c.status || c.remarks || "").toLowerCase();
-        return s.includes("completed") || s.includes("done") || s.includes("resolved");
-    }).length;
-    const pendingCount = complaints.filter((c) => {
-        const s = (c.status || c.remarks || "").toLowerCase();
-
-        // Skip if it's general duty or already completed
-        if (
-            s.includes("general") ||
-            s.includes("duty") ||
-            s.includes("completed") ||
-            s.includes("done") ||
-            s.includes("resolved") ||
-            s.includes("closed")
-        ) {
-            return false;
-        }
-
-        // Count only actual pending, in-progress, or active complaints
-        return (
-            s.includes("progress") ||
-            s.includes("working") ||
-            s.includes("pending") ||
-            s.includes("active") ||
-            s === "" // handles empty status as pending if desired
-        );
-    }).length;
-
+   const completedCount = complaints.filter((c) => getStatusGroup(c) === "completed").length;
+const pendingCount = complaints.filter((c) => getStatusGroup(c) === "in-progress").length;
 
     // Filter out general duty complaints first so they aren't counted in priorities
     const activeComplaints = complaints.filter((c) => {

@@ -15,6 +15,7 @@ interface PriorityItem {
 
 interface UpdateComplaintProps {
     complaintNo: string;
+    date:string;
     onBack: () => void;
     onComplaintUpdated: () => void;
 }
@@ -40,10 +41,11 @@ const emptyForm = {
 
 export default function UpdateComplaint({
     complaintNo,
+    date,
     onBack,
     onComplaintUpdated,
 }: UpdateComplaintProps) {
-    const [form, setForm] = useState({ ...emptyForm, complaintNo });
+    const [form, setForm] = useState({ ...emptyForm, complaintNo, date });
     const [categories, setCategories] = useState<CategoryItem[]>([]);
     const [priorities, setPriorities] = useState<PriorityItem[]>([]);
     const [loadingComplaint, setLoadingComplaint] = useState(true);
@@ -61,7 +63,7 @@ export default function UpdateComplaint({
         try {
             setLoadingComplaint(true);
             const res = await fetch(
-                `${API_URL}/complaints/get-specific-complaint/${complaintNo}`
+                `${API_URL}/complaints/get-specific-complaint/${encodeURIComponent(complaintNo)}/${encodeURIComponent(date)}`
             );
             const json = await res.json();
             if (json.success && json.data) {
@@ -230,7 +232,7 @@ export default function UpdateComplaint({
                                 />
                             </div>
                             <div>
-                                <label className={labelClass}>Location *</label>
+                                <label className={labelClass}>Location <span className="text-red-400">*</span></label>
                                 <input
                                     type="text"
                                     name="location"
@@ -242,7 +244,7 @@ export default function UpdateComplaint({
                                 />
                             </div>
                             <div>
-                                <label className={labelClass}>Category *</label>
+                                <label className={labelClass}>Category <span className="text-red-400">*</span></label>
                                 <select
                                     name="category"
                                     value={form.category}
@@ -259,7 +261,7 @@ export default function UpdateComplaint({
                                 </select>
                             </div>
                             <div>
-                                <label className={labelClass}>Complained Person *</label>
+                                <label className={labelClass}>Complained Person <span className="text-red-400">*</span></label>
                                 <input
                                     type="text"
                                     name="complainedPerson"
@@ -283,7 +285,7 @@ export default function UpdateComplaint({
                             </div>
                             {/* Complaint Attended By (Dropdown) */}
                             <div>
-                                <label className={labelClass}>Complaint Attended By</label>
+                                <label className={labelClass}>Complaint Attended By <span className="text-red-400">*</span></label>
                                 <select
                                     name="attendedBy"
                                     value={form.attendedBy}
@@ -302,13 +304,14 @@ export default function UpdateComplaint({
                                 </select>
                             </div>
                             <div>
-                                <label className={labelClass}>Assigned Workers</label>
+                                <label className={labelClass}>Assigned Workers <span className="text-red-400">*</span></label>
                                 <input
                                     type="text"
                                     name="workerNames"
                                     value={form.workerNames}
                                     onChange={handleFormChange}
                                     placeholder="Workers Name"
+                                    required
                                     className={inputClass}
                                 />
                             </div>
@@ -335,7 +338,7 @@ export default function UpdateComplaint({
                                 />
                             </div>
                             <div>
-                                <label className={labelClass}>Priority *</label>
+                                <label className={labelClass}>Priority <span className="text-red-400">*</span></label>
                                 <select
                                     name="priority"
                                     value={form.priority}
@@ -343,7 +346,7 @@ export default function UpdateComplaint({
                                     required
                                     className={inputClass}
                                 >
-                                    <option value="">Select Priority</option>
+                                    <option value="">Select Priority <span className="text-red-400">*</span></option>
                                     {priorities.map((pri) => (
                                         <option key={pri.id} value={pri.priority}>
                                             {pri.priority}
@@ -354,7 +357,7 @@ export default function UpdateComplaint({
                         </div>
 
                         <div className="mt-5">
-                            <label className={labelClass}>Complaint Details *</label>
+                            <label className={labelClass}>Complaint Details <span className="text-red-400">*</span></label>
                             <textarea
                                 name="complaintDetails"
                                 value={form.complaintDetails}
@@ -368,11 +371,12 @@ export default function UpdateComplaint({
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mt-5">
                             <div>
-                                <label className={labelClass}>Status</label>
+                                <label className={labelClass}>Status <span className="text-red-400">*</span></label>
                                 <select
                                     name="status"
                                     value={form.status}
                                     onChange={handleFormChange}
+                                    required
                                     className={inputClass}
                                 >
                                     <option value="">Select Status</option>

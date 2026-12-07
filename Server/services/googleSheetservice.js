@@ -320,7 +320,6 @@ const UpdateComplaint = async (complaintNo, data) => {
         .sort((a, b) => toDate(a.get("Date")).localeCompare(toDate(b.get("Date"))));
     if (!entries.length) throw new Error("Complaint not found");
     const clickedDate = toDate(data.date || data.Date);
-    console.log("Clicked date:", clickedDate);
     const latest =
         entries.find((r) => toDate(r.get("Date")) === clickedDate) ||
         entries[entries.length - 1];
@@ -356,11 +355,13 @@ const UpdateComplaint = async (complaintNo, data) => {
             throw new Error("Date is earlier than the original complaint");
         }
         const workers = getValue("Workers Assigned");
+        const remarks=getValue("Remarks");
 
         // same date already exists: only update it
         const sameDay = entries.find((r) => toDate(r.get("Date")) === newDate);
         if (sameDay) {
             if (workers !== undefined) sameDay.set("Workers Assigned", workers);
+            if (remarks !== undefined) sameDay.set("Remarks", remarks);
             sameDay.set("Status", "Continue");
             await sameDay.save();
             return sameDay.toObject();
@@ -374,6 +375,7 @@ const UpdateComplaint = async (complaintNo, data) => {
         entry["Status"] = "Continue";
         entry["Completion Date"] = "";
         if (workers !== undefined) entry["Workers Assigned"] = workers;
+        if (remarks !== undefined) entry["Remarks"] = remarks;
         const added = await sheet.addRow(entry);
         return added.toObject();
     }
@@ -409,7 +411,7 @@ const UpdateComplaint = async (complaintNo, data) => {
 
 };
 
-const GetSpecificComplaint = async (complaintNo) => {
+const GetSpecificComplaint = async (complaintNo,date) => {
     const doc = await connectGoogleSheet();
 
     const sheet = doc.sheetsByTitle["Complaints"];
@@ -419,8 +421,9 @@ const GetSpecificComplaint = async (complaintNo) => {
     const rows = await sheet.getRows();
 
     const targetComplaintNo = sanitizeComplaintNumber(complaintNo, "");
+    const targetDate = String(date || "").trim().slice(0, 10);
     const row = rows.find(
-        (row) => sanitizeComplaintNumber(row.get(complaintNumberHeader), "") === targetComplaintNo
+        (row) => sanitizeComplaintNumber(row.get(complaintNumberHeader), "") === targetComplaintNo && String(row.get("Date") || "").trim().slice(0, 10) === targetDate
     );
 
     if (!row) {

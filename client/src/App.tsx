@@ -14,6 +14,7 @@ const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api"
 function App() {
   const [currentView, setCurrentView] = useState<View>("dashboard");
   const [selectedComplaintNo, setSelectedComplaintNo] = useState<string>("");
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -36,8 +37,9 @@ function App() {
     }
   };
 
-  const handleUpdateClick = (complaintNo: string) => {
+  const handleUpdateClick = (complaintNo: string, date: string) => {
     setSelectedComplaintNo(complaintNo);
+     setSelectedDate(date);
     setCurrentView("updateComplaint");
   };
 
@@ -110,6 +112,7 @@ function App() {
         {!loading && currentView === "updateComplaint" && (
           <UpdateComplaint
             complaintNo={selectedComplaintNo}
+            date={selectedDate}
             onBack={() => setCurrentView("complaints")}
             onComplaintUpdated={() => {
               fetchComplaints();

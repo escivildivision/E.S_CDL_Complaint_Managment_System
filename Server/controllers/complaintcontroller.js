@@ -11,14 +11,14 @@ const addComplaint = async (req, res) => {
     try {
         const complaint = await createComplaint(req.body);
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Complaint Added Successfully",
             data: complaint,
         });
     } catch (error) {
         console.log(error);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to add complaint",
         });
@@ -29,7 +29,7 @@ const getAllComplaints = async (req, res) => {
     try {
         const complaints = await GetAllComplaint();
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             message: "Complaints Fetched Successfully",
             data: complaints,
@@ -37,7 +37,7 @@ const getAllComplaints = async (req, res) => {
     } catch (error) {
         console.log(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to fetch complaints",
         });
@@ -49,15 +49,14 @@ const updateComplaint = async (req, res) => {
     try {
         const complaint = await UpdateComplaint(req.params.complaintNo, req.body);
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             message: "Complaint Updated Successfully",
             data: complaint,
         });
     } catch (error) {
         console.log(error);
-
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to update complaint",
         });
@@ -67,9 +66,9 @@ const updateComplaint = async (req, res) => {
 
 const getSpecificComplaint = async (req, res) => {
     try {
-        const complaint = await GetSpecificComplaint(req.params.complaintNo);
+        const complaint = await GetSpecificComplaint(req.params.complaintNo, req.params.date);
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             message: "Complaint Fetched Successfully",
             data: complaint,
@@ -77,7 +76,7 @@ const getSpecificComplaint = async (req, res) => {
     } catch (error) {
         console.log(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to fetch complaint",
         });
@@ -90,7 +89,7 @@ const DeleteComplaint = async (req, res) => {
         const { complaintNo } = req.params;
         const { date } = req.query;
 
-      
+
         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
             return res.status(400).json({
                 success: false,
@@ -117,7 +116,7 @@ const DeleteComplaint = async (req, res) => {
     } catch (error) {
         console.log(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to delete complaint",
         });
@@ -127,13 +126,13 @@ const DeleteComplaint = async (req, res) => {
 const nextComplaintNo = async (req, res) => {
     try {
         const complaintNo = await getNextComplaintNo();
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             data: { complaintNo },
         });
     } catch (error) {
         console.log(error);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to get next complaint number",
         });

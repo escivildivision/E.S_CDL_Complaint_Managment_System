@@ -14,7 +14,7 @@ router.get("/next-complaint-no", nextComplaintNo);
 router.post("/add-complaint", addComplaint);
 router.get("/get-all-complaints", getAllComplaints);
 router.put("/update-complaint/:complaintNo", updateComplaint);
-router.get("/get-specific-complaint/:complaintNo", getSpecificComplaint);
+router.get("/get-specific-complaint/:complaintNo/:date", getSpecificComplaint);
 router.delete("/delete-complaint/:complaintNo", DeleteComplaint);
 
 module.exports = router;
