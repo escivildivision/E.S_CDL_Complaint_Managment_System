@@ -356,12 +356,15 @@ const UpdateComplaint = async (complaintNo, data) => {
         }
         const workers = getValue("Workers Assigned");
         const remarks=getValue("Remarks");
+        const ComplaintDetails=getValue("Complaint Details");
 
         // same date already exists: only update it
         const sameDay = entries.find((r) => toDate(r.get("Date")) === newDate);
         if (sameDay) {
             if (workers !== undefined) sameDay.set("Workers Assigned", workers);
             if (remarks !== undefined) sameDay.set("Remarks", remarks);
+            if (ComplaintDetails !== undefined) sameDay.set("Complaint Details", ComplaintDetails);
+
             sameDay.set("Status", "Continue");
             await sameDay.save();
             return sameDay.toObject();
@@ -376,6 +379,7 @@ const UpdateComplaint = async (complaintNo, data) => {
         entry["Completion Date"] = "";
         if (workers !== undefined) entry["Workers Assigned"] = workers;
         if (remarks !== undefined) entry["Remarks"] = remarks;
+        if (ComplaintDetails !== undefined) entry["Complaint Details"] = ComplaintDetails;
         const added = await sheet.addRow(entry);
         return added.toObject();
     }
